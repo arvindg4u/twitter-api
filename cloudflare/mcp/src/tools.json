@@ -1,0 +1,747 @@
+{
+  "_generated": "from mcp_surface.py — do not hand-edit",
+  "server": {
+    "name": "twitter-api",
+    "title": "Twitter API",
+    "version": "1.0.0"
+  },
+  "instructions": "X (Twitter) data and posting over a single connected account; auth lives server-side, so tools take no credentials. Reads (search_tweets, search_users, get_user, get_user_tweets, get_tweet, get_tweet_replies, get_trends, get_followers, get_following, get_user_likes, get_home_timeline, get_mentions, get_notifications, get_bookmarks) are safe to retry once on a transport/5xx/429 error. Writes are NOT idempotent except like_tweet, retweet, follow_user, bookmark_tweet and their inverses (those check state first and are safe to retry): a timeout on post_tweet, reply_to_tweet, quote_tweet, create_poll_tweet or send_dm may mean the write SUCCEEDED, so re-read before retrying. upload_media accepts an image URL (raster only; <=5 MB, GIF <=15 MB) and returns a media_id for post_tweet_with_media. `count` is enforced server-side. get_trends returns X's own ordering as `rank`; tweet_count is null upstream. get_notifications may include recommendation entries that carry no inlined profile — treat an empty or unexpected result as informational, not as a hard dependency.",
+  "tool_count": 30,
+  "tools": [
+    {
+      "name": "search_tweets",
+      "description": "Search X tweets. Keyword search + @handle timelines.\nReturns [{id, text, user{name,screen_name}, created_at, favorite_count, retweet_count, reply_count}]. Retries transient X errors automatically.",
+      "inputSchema": {
+        "properties": {
+          "q": {
+            "title": "Q",
+            "type": "string"
+          },
+          "product": {
+            "default": "Latest",
+            "enum": [
+              "Top",
+              "Latest",
+              "Media"
+            ],
+            "title": "Product",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "search_users",
+      "description": "Search X users by keyword, or resolve an exact screen_name.\nReturns [{id, name, screen_name, followers}].",
+      "inputSchema": {
+        "properties": {
+          "q": {
+            "title": "Q",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_user",
+      "description": "Get an X user profile. Returns id, name, screen_name, followers, following, tweets_count, description.",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_user_tweets",
+      "description": "Get tweets from an X user. order=ranked (X default) or chronological\n(oldest first, merges `pages` timeline pages). Returns tweet dicts.",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          },
+          "order": {
+            "default": "ranked",
+            "enum": [
+              "ranked",
+              "chronological"
+            ],
+            "title": "Order",
+            "type": "string"
+          },
+          "pages": {
+            "default": 3,
+            "title": "Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_tweet",
+      "description": "Get a single tweet by ID. Returns the tweet dict (see search_tweets).",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_trends",
+      "description": "Get X trending topics (worldwide by default, woeid=1). Returns\n[{rank, name, tweet_count}] in X's own order. tweet_count is null: X no\nlonger reports per-trend volume; use rank for ordering.",
+      "inputSchema": {
+        "properties": {
+          "woeid": {
+            "default": 1,
+            "title": "Woeid",
+            "type": "integer"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "post_tweet",
+      "description": "Post a tweet from the connected X account. Returns {posted, id}.",
+      "inputSchema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "reply_to": {
+            "default": "",
+            "title": "Reply To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "like_tweet",
+      "description": "Like a tweet from the connected X account. Returns {liked, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "unlike_tweet",
+      "description": "Unlike a tweet. Returns {unliked, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "retweet",
+      "description": "Retweet from the connected X account. Returns {retweeted, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "unretweet",
+      "description": "Remove a retweet. Returns {unretweeted, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "delete_tweet",
+      "description": "Delete your own tweet. Returns {deleted, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "send_dm",
+      "description": "Send a DM to an X user ID. Returns {sent, to}.",
+      "inputSchema": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "follow_user",
+      "description": "Follow an X user (idempotent). Returns {followed, screen_name};\nadds already_following=true when the account already followed them.",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "unfollow_user",
+      "description": "Unfollow an X user (idempotent). Returns {unfollowed, screen_name};\nadds already_unfollowed=true when the account was not following them.",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_followers",
+      "description": "Get followers of an X user. Returns [{id, name, screen_name, followers}].",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_following",
+      "description": "Get accounts an X user follows. Returns [{id, name, screen_name, followers}].",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_tweet_replies",
+      "description": "Get replies to a tweet (conversation/thread context). Returns tweet dicts.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_user_likes",
+      "description": "Get tweets liked by an X user. Returns tweet dicts.",
+      "inputSchema": {
+        "properties": {
+          "screen_name": {
+            "title": "Screen Name",
+            "type": "string"
+          },
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "screen_name"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_home_timeline",
+      "description": "Get the connected account's home timeline. Returns tweet dicts.",
+      "inputSchema": {
+        "properties": {
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "bookmark_tweet",
+      "description": "Bookmark a tweet. Returns {bookmarked, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_bookmarks",
+      "description": "Get your bookmarked tweets. Returns tweet dicts.",
+      "inputSchema": {
+        "properties": {
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "reply_to_tweet",
+      "description": "Reply to a tweet. Returns {posted, id} of the reply.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "quote_tweet",
+      "description": "Quote-post a tweet (comment + embed). Returns {posted, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "upload_media",
+      "description": "Upload an image from a URL for use in a tweet. Returns {media_id}.",
+      "inputSchema": {
+        "properties": {
+          "media_url": {
+            "title": "Media Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_url"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "post_tweet_with_media",
+      "description": "Post a tweet with 1-4 images (URLs). Returns {posted, id}.",
+      "inputSchema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "media_urls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media Urls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "media_urls"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "unbookmark_tweet",
+      "description": "Remove a tweet from your bookmarks. Returns {unbookmarked, id}.",
+      "inputSchema": {
+        "properties": {
+          "tweet_id": {
+            "title": "Tweet Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tweet_id"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_mentions",
+      "description": "Get mentions of the connected account. Returns\n[{id, kind, message, from_user{id,screen_name,name}, tweet_id, timestamp_ms}].",
+      "inputSchema": {
+        "properties": {
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_notifications",
+      "description": "Get notifications for the connected account. Returns\n[{id, kind, message, from_user{id,screen_name,name}, tweet_id, timestamp_ms}].\n`kind` is X's icon id (e.g. recommendation_icon); recommendations carry a\nfrom_user.id but no inlined profile. Set raw=true for the unparsed objects.",
+      "inputSchema": {
+        "properties": {
+          "count": {
+            "default": 10,
+            "title": "Count",
+            "type": "integer"
+          },
+          "raw": {
+            "default": false,
+            "title": "Raw",
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": []
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "create_poll_tweet",
+      "description": "Post a tweet with a poll (2-4 options). Returns {posted, id}.",
+      "inputSchema": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "duration_minutes": {
+            "default": 1440,
+            "title": "Duration Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "options"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    }
+  ]
+}

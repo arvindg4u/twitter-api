@@ -1,0 +1,42 @@
+{
+  // The authorization server for the twitter-api MCP connector. Deploy this BEFORE
+  // `../mcp`, which binds to it by name as AUTH_SERVER.
+  //
+  // `ISSUER` is this Worker's own public URL and `MCP_SERVER_URL` must be EXACTLY the
+  // URL clients connect to — the resource server publishes it, and every token is
+  // bound to it, so the two files must agree.
+  "name": "twitter-mcp-auth",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ISSUER": "https://twitter-mcp-auth.rvndkaswan.workers.dev",
+    "MCP_SERVER_URL": "https://twitter-mcp.rvndkaswan.workers.dev/mcp"
+  },
+  // OAuth state (clients, grants, codes, tokens, consent handles) lives in a Durable
+  // Object's SQLite. The library hardcodes `env.OAUTH_KV`, so a DO-backed KV surface
+  // is installed under that name in src/index.js; there is NO KV binding here, which
+  // is what keeps this Worker off KV's ~1,000-writes/day free-tier limit (one OAuth
+  // flow is several writes).
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "OAUTH_STORE",
+        "class_name": "OAuthStore"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["OAuthStore"]
+    }
+  ],
+  "observability": {
+    "logs": { "enabled": true }
+  },
+  "upload_source_maps": true,
+  "keep_vars": true
+}

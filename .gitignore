@@ -1,4 +1,9 @@
-*.json
+# Credentials and local config (never commit real cookies/tokens)
 cookies.json
 /node_modules
 __pycache__/
+
+# The Cloudflare Worker build needs its package/tsconfig/tools/wrangler JSON tracked.
+!cloudflare/**/*.json
+!cloudflare/**/*.jsonc
+

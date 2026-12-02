@@ -1,0 +1,19 @@
+{
+  "name": "twitter-mcp-auth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OAuth 2.1 authorization server for the twitter-api MCP connector. Signs the owner in with the connector password and issues tokens bound to the MCP server URL. State lives in a Durable Object's SQLite (no KV).",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  }
+}

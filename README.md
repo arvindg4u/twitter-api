@@ -3,8 +3,11 @@
 
 ## MCP Server (use from any AI agent)
 
-This repo also serves a **production MCP server** (Streamable HTTP, stateless)
-at `/mcp` with 30 tools:
+This repo serves a **production MCP server** with 30 tools, running on **Cloudflare Workers
+(free tier)** — no Render, no container, no long-lived process. The Worker owns the whole
+server: Streamable HTTP transport, OAuth + a static bearer, and the X engine itself (a
+TypeScript port of `twikit`). See [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) for the design,
+why it is TypeScript, and how to deploy it.
 
 - **Read:** `search_tweets`, `search_users`, `get_user`, `get_user_tweets`,
   `get_tweet`, `get_tweet_replies`, `get_trends`, `get_followers`,
@@ -16,29 +19,26 @@ at `/mcp` with 30 tools:
   `bookmark_tweet`, `unbookmark_tweet`, `upload_media`,
   `post_tweet_with_media`
 
-Just call them — auth lives server-side.
-See [`docs/MCP_RELIABILITY.md`](docs/MCP_RELIABILITY.md) for retry guidance,
-known X-side limits, and which tools are safe to retry.
+Just call them — auth lives server-side (the account's cookies are a Worker secret).
 
-**Claude Code** (`mcp add`, Streamable HTTP):
-```bash
-claude mcp add --transport http twitter-api https://twitter-api-gjyc.onrender.com/mcp/
-```
+**OAuth connector** (Claude, ChatGPT, Inspector): add the connector URL; the client signs you in
+through the `twitter-mcp-auth` Worker with a connector password.
 
-**Cursor / Claude Desktop** (`mcp.json`):
+**Static bearer** (`mcp.json`), for a script or a client that only sends a header:
 ```json
 {
   "mcpServers": {
     "twitter-api": {
-      "url": "https://twitter-api-gjyc.onrender.com/mcp/"
+      "type": "http",
+      "url": "https://twitter-mcp.<subdomain>.workers.dev/mcp",
+      "headers": { "Authorization": "Bearer <MCP_BEARER_TOKEN>" }
     }
   }
 }
 ```
 
-**Local dev** (stdio): `python twitter_mcp.py` · **Inspector**: point it at the URL above.
-Full REST API also available (see `app.py`). Auth cookies: `POST /cookies`,
-`COOKIES_JSON` env, or `POST /bootstrap-login` (headless Chromium).
+The tool surface is generated from the Python server (`mcp_surface.py` → `cloudflare/mcp/src/tools.json`)
+with a `--check` drift gate, so the two cannot disagree.
 
 **Trends response shape:** `GET /trends` and the `get_trends` MCP tool return
 `[{rank, name, tweet_count}]` in X's own order (`rank` 1 = top). `tweet_count`

@@ -1,0 +1,20 @@
+# Local development secrets for `wrangler dev`.
+# Copy to `.dev.vars` (gitignored) and fill in. Production uses `wrangler secret put`.
+
+# The backend's API_KEY. The Worker sends it as `X-API-Key` on the forward hop to
+# POST {BACKEND_URL}/api/mcp/tool, so the Render service accepts the call. Set it in
+# Render -> Environment (it is generated there), then copy the same value here and to
+# `wrangler secret put API_KEY`.
+API_KEY=
+
+# Optional static bearer token MCP clients may present instead of running the OAuth
+# flow (the MCP Inspector, a script, a client with only a "custom header" field).
+# Generate with: openssl rand -hex 32
+# Unset (or shorter than 24 chars) leaves OAuth as the only way in.
+MCP_BEARER_TOKEN=local-dev-token-at-least-24-chars
+
+# For local dev the auth server is usually not running; point at the deployed one,
+# or leave it and rely on MCP_BEARER_TOKEN above.
+AUTH_SERVER_URL=https://twitter-mcp-auth.rvndkaswan.workers.dev
+MCP_SERVER_URL=http://127.0.0.1:8788/mcp
+BACKEND_URL=https://twitter-api-gjyc.onrender.com

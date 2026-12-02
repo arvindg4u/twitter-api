@@ -1,0 +1,8 @@
+# Local development secrets for `wrangler dev`.
+# Copy to `.dev.vars` (gitignored) and fill in. Production uses `wrangler secret put`.
+
+# The connector password the owner enters on the /authorize page. This is the ONE
+# credential for the OAuth flow. Generate a strong one:
+#   openssl rand -base64 24
+# Set the SAME value with `wrangler secret put ADMIN_PASSWORD` in this Worker.
+ADMIN_PASSWORD=change-me-to-a-long-random-value

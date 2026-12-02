@@ -5,7 +5,7 @@ retry, which failures are deterministic, and which limits come from X rather
 than from this service.
 
 - **Last verified:** 2026-11-08 against deploy `c75a3a6`
-- **Endpoint:** `https://twitter-api-gjyc.onrender.com/mcp/` (Streamable HTTP)
+- **Endpoint:** `https://twitter-mcp.<subdomain>.workers.dev/mcp` (Streamable HTTP, Cloudflare Workers)
 - **Transport:** stateless, `json_response=True` — every tool call is independent;
   there is no session to recover.
 
@@ -179,25 +179,24 @@ client timeout is usually a Render cold start, not an X error.
 
 ---
 
-## Render / hosting notes
+## Hosting notes (Cloudflare Workers)
 
-- The service runs on Render. Free/low tiers spin down and can produce
-  `Socket timeout` at the client even when the request would have succeeded.
-- The MCP transport is stateless; there is no sticky session. Concurrent calls
-  are independent and can contend for X rate limits.
-- If cold starts are a problem for scheduled jobs, keep the service warm or
-  move to a plan without spin-down.
+- The server runs on **Cloudflare Workers, free tier** — no Render, no container, no long-lived
+  process. The Worker is stateless; there is no sticky session and no cold start that aborts a call.
+- The X engine is a TypeScript port of `twikit`, calling X directly. The `X-Client-Transaction-Id`
+  X requires is computed in the Worker (see `docs/CLOUDFLARE.md`).
+- X rotates GraphQL query IDs; the Worker reads the live ones from X's own bundles at runtime, so a
+  stale `endpoints.ts` self-heals. A persistent 404 on an operation is a signal to re-check the port,
+  not to retry blindly.
+- Auth: an OAuth connector flow (via `twitter-mcp-auth`) or a static `MCP_BEARER_TOKEN`. Rotate the
+  `X_COOKIES` secret when the account cookies expire.
 
 Useful checks:
 
 ```bash
-render services list
-render deploys list srv-dahac1e1egvs73d8ie20 --output text
-render logs --resources srv-dahac1e1egvs73d8ie20 --limit 100 --output text
-curl -s https://twitter-api-gjyc.onrender.com/health
+curl -s https://twitter-mcp.<sub>.workers.dev/health
+npx wrangler@4 tail twitter-mcp        # from cloudflare/mcp
 ```
-
----
 
 ## Verification log
 

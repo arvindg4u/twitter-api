@@ -1,0 +1,25 @@
+{
+  "name": "twitter-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The twitter-api MCP server on Cloudflare Workers: Streamable HTTP, stateless, the edge transport and auth in front of the one Python implementation on Render.",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "gen:types": "wrangler types --include-runtime=false"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.166.0"
+  }
+}

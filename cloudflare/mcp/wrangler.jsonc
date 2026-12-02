@@ -1,0 +1,33 @@
+{
+  // The MCP server (OAuth "resource server"). Deploy `../mcp-auth` FIRST — it is
+  // bound here by name as AUTH_SERVER.
+  //
+  // `MCP_SERVER_URL` must be EXACTLY the URL clients connect to: every OAuth token
+  // is bound to it, so changing it invalidates existing tokens.
+  "name": "twitter-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  // The connector URL is the workers.dev hostname; preview URLs would add a public
+  // surface whose audience would not match MCP_SERVER_URL anyway.
+  "workers_dev": true,
+  "preview_urls": false,
+  "secrets": {
+    "required": ["X_COOKIES"]
+  },
+  "vars": {
+    "AUTH_SERVER_URL": "https://twitter-mcp-auth.rvndkaswan.workers.dev",
+    "MCP_SERVER_URL": "https://twitter-mcp.rvndkaswan.workers.dev/mcp"
+  },
+  "services": [
+    {
+      "binding": "AUTH_SERVER",
+      "service": "twitter-mcp-auth"
+    }
+  ],
+  "observability": {
+    "logs": { "enabled": true }
+  },
+  "upload_source_maps": true,
+  "keep_vars": true
+}
