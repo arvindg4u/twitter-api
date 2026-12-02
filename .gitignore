@@ -7,3 +7,6 @@ __pycache__/
 !cloudflare/**/*.json
 !cloudflare/**/*.jsonc
 
+
+# Wrangler local state
+.wrangler/
