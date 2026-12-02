@@ -25,6 +25,10 @@ all verified against the live site:
 * **`X-Client-Transaction-Id` is pure math.** X refuses GraphQL without it (`SearchTimeline` 404s; with
   it, 200). It is a SHA-256 over the request path, a timestamp, and an "animation key" derived from the
   public `x.com` HTML and the `ondemand.s.js` bundle — no browser. Ported in `src/x/transaction.ts`.
+* **SearchTimeline is a POST.** X serves product search over POST; the same query over GET answers
+  404 intermittently (twikit PR #412 makes the same change). A 404 on any other GraphQL call is treated
+  as a possibly stale bundle id / animation key: the Worker rebuilds both and retries **once** before
+  failing.
 * **Query IDs are read from the live bundles.** X rotates each operation's `queryId` independently and
   often. `src/x/queryIds.ts` reads `{queryId,operationName}` pairs from X's own JS bundles and caches
   them, so the Worker does not ship a number that rots (the pinned twikit constants had already gone
@@ -151,3 +155,8 @@ Reads: `get_user`, `get_user_tweets`, `search_tweets`, `search_users`, `get_twee
 `like`/`unlike`, `retweet`/`unretweet`, `bookmark`/`unbookmark`, `follow`/`unfollow`, `create_poll_tweet`,
 `upload_media`, `post_tweet_with_media` — each round-tripped and cleaned up. `send_dm` reaches X and maps
 its error codes (344/476/349/403); whether a DM lands depends on the recipient.
+
+`search_tweets` sends SearchTimeline over POST; under a 30- and 60-call concurrent load it returned
+**0 failures** (the pre-fix GET path failed ~10% under the same load). `search_users` uses X's typeahead
+endpoint, which carries no follower count, so it reports `followers: null` rather than a fabricated `0`;
+`get_user` returns the real count.

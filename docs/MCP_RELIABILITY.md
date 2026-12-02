@@ -185,9 +185,12 @@ client timeout is usually a Render cold start, not an X error.
   process. The Worker is stateless; there is no sticky session and no cold start that aborts a call.
 - The X engine is a TypeScript port of `twikit`, calling X directly. The `X-Client-Transaction-Id`
   X requires is computed in the Worker (see `docs/CLOUDFLARE.md`).
+- **SearchTimeline is a POST.** GET answers 404 intermittently for the same query; the engine posts.
 - X rotates GraphQL query IDs; the Worker reads the live ones from X's own bundles at runtime, so a
-  stale `endpoints.ts` self-heals. A persistent 404 on an operation is a signal to re-check the port,
-  not to retry blindly.
+  stale `endpoints.ts` self-heals, and a 404 rebuilds the bundle id + transaction state and retries once.
+  A persistent 404 on an operation is a signal to re-check the port, not to retry blindly.
+- `search_users` (typeahead) reports `followers: null` — that endpoint has no follower count; use
+  `get_user` for the real number.
 - Auth: an OAuth connector flow (via `twitter-mcp-auth`) or a static `MCP_BEARER_TOKEN`. Rotate the
   `X_COOKIES` secret when the account cookies expire.
 

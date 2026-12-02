@@ -131,14 +131,22 @@ export class XClient {
             .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
             .join('&');
         const headers = { ...baseHeaders(this.creds), 'X-Client-Transaction-Id': tid };
+        const url = `https://x.com/i/api/graphql/${path}?${qs}`;
         try {
-            return (await fetchJson(`https://x.com/i/api/graphql/${path}?${qs}`, headers)).json;
+            return (await fetchJson(url, headers)).json;
         } catch (e) {
-            if (e instanceof XError && e.message.includes('status: 404')) {
-                invalidateState();
-                invalidateQueryIds();
-            }
-            throw e;
+            if (!(e instanceof XError) || !e.message.includes('status: 404')) throw e;
+            // X also rotates query IDs and periodically rejects the per-isolate
+            // state; a stale bundle id or animation key surfaces as a bare 404.
+            // Rebuild both and retry ONCE on the fresh path before declaring failure.
+            invalidateState();
+            invalidateQueryIds();
+            const retryPath = await this.resolvePath(rawPath);
+            const retryState = await getState(cookieHeader(this.creds.cookies));
+            const retryTid = await generateTransactionId('GET', `/i/api/graphql/${retryPath}`, retryState);
+            const retryHeaders = { ...baseHeaders(this.creds), 'X-Client-Transaction-Id': retryTid };
+            const retryUrl = `https://x.com/i/api/graphql/${retryPath}?${qs}`;
+            return (await fetchJson(retryUrl, retryHeaders)).json;
         }
     }
 
@@ -152,18 +160,27 @@ export class XClient {
         if (features) body['features'] = features;
         if (extra) Object.assign(body, extra);
         const headers = { ...baseHeaders(this.creds), 'X-Client-Transaction-Id': tid };
+        const bodyStr = JSON.stringify(body);
         try {
             const { json } = await fetchJson(`https://x.com/i/api/graphql/${path}`, headers, {
                 method: 'POST',
-                body: JSON.stringify(body),
+                body: bodyStr,
             });
             return json;
         } catch (e) {
-            if (e instanceof XError && e.message.includes('status: 404')) {
-                invalidateState();
-                invalidateQueryIds();
-            }
-            throw e;
+            if (!(e instanceof XError) || !e.message.includes('status: 404')) throw e;
+            invalidateState();
+            invalidateQueryIds();
+            const retryPath = await this.resolvePath(rawPath);
+            const retryState = await getState(cookieHeader(this.creds.cookies));
+            const retryTid = await generateTransactionId('POST', `/i/api/graphql/${retryPath}`, retryState);
+            const retryHeaders = { ...baseHeaders(this.creds), 'X-Client-Transaction-Id': retryTid };
+            const retryBody = { ...body, queryId: retryPath.split('/')[0] };
+            const { json } = await fetchJson(`https://x.com/i/api/graphql/${retryPath}`, retryHeaders, {
+                method: 'POST',
+                body: JSON.stringify(retryBody),
+            });
+            return json;
         }
     }
 

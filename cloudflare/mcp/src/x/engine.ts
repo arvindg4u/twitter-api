@@ -71,11 +71,13 @@ export class Engine {
             result_type: 'users',
         });
         const users: any[] = Array.isArray(resp?.users) ? resp.users : [];
+        // The typeahead endpoint does not carry follower counts; report null rather
+        // than a fabricated 0 (a caller sees "unknown", not "none").
         return users.slice(0, cap).map((u) => ({
             id: String(u.id_str ?? u.id ?? ''),
             name: String(u.name ?? ''),
             screen_name: String(u.screen_name ?? ''),
-            followers: Number(u.followers_count ?? 0) || 0,
+            followers: u.followers_count === undefined ? null : Number(u.followers_count),
         }));
     }
 
@@ -108,7 +110,10 @@ export class Engine {
     // ---------------------------------------------------------------- tweets
     async searchTweets(q: string, product: 'Top' | 'Latest' | 'Media', count: number): Promise<unknown[]> {
         const cap = Math.min(Math.max(count, 1), 20);
-        const resp = await this.client.gqlGet(EP.SEARCH_TIMELINE, {
+        // X serves SearchTimeline over POST. GET answers 404 intermittently for the
+        // same query (confirmed live; twikit PR #412 makes the same change), so use
+        // POST where product search is the whole point.
+        const resp = await this.client.gqlPost(EP.SEARCH_TIMELINE, {
             rawQuery: q,
             count: cap,
             querySource: 'typed_query',

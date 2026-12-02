@@ -173,8 +173,10 @@ export function userTimeline(resp: Json): Timeline {
     let entries: Json[] = lastWithEntries?.entries ?? [];
     let nextCursor: string | null = null;
     if (entries.length) {
-        const last = entries[entries.length - 1];
-        nextCursor = last?.content?.value ?? last?.content?.cursorType ? last?.content?.value ?? null : null;
+        // X serves the trailing cursor as either flat `content.value` or the older
+        // `content.itemContent.value` (twikit PR #419); read both.
+        const c = entries[entries.length - 1]?.content ?? {};
+        nextCursor = c.value ?? c.itemContent?.value ?? null;
     }
     // Media timelines wrap the grid in a module; unwrap it like twikit does.
     const out: TweetDict[] = [];
@@ -202,7 +204,7 @@ export function homeTimeline(resp: Json): Timeline {
     const out: TweetDict[] = [];
     let nextCursor: string | null = null;
     for (const item of entries) {
-        if (item?.content?.value && String(item?.entryId ?? '').includes('cursor')) nextCursor = item.content.value;
+        if (String(item?.entryId ?? '').includes('cursor')) nextCursor = item?.content?.value ?? item?.content?.itemContent?.value ?? nextCursor;
         const t = tweetFromEntry(item);
         if (t) out.push(t);
     }
